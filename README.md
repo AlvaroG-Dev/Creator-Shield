@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CreatorShield 🛡️
 
-## Getting Started
+**CreatorShield** es una plataforma SaaS potenciada por Inteligencia Artificial diseñada para ayudar a los creadores de contenido a verificar la conformidad legal de sus videos antes de publicarlos. Utilizando la potencia de **Google Gemini AI**, la aplicación analiza el contenido audiovisual para detectar posibles infracciones de derechos de autor, problemas de licencias y cumplimiento de normas comunitarias.
 
-First, run the development server:
+![Status](https://img.shields.io/badge/Status-En%20Desarrollo-green)
+![Next.js](https://img.shields.io/badge/Next.js-16.0-black)
+![React](https://img.shields.io/badge/React-19-blue)
+![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20DB-green)
+![Stripe](https://img.shields.io/badge/Stripe-Payments-635bff)
+
+## 🚀 Características Principales
+
+- **🤖 Análisis de Video con IA**: Sube tus videos y deja que nuestro sistema impulsado por Google Gemini detecte problemas legales potenciales.
+- **🔒 Autenticación Segura**: Sistema de usuarios robusto gestionado por Supabase (Email y Social Login).
+- **💳 Suscripciones y Pagos**: Integración completa con Stripe para gestionar planes y accesos premium.
+- **✉️ Notificaciones Inteligentes**: Recibe alertas por correo electrónico (vía Resend) cuando tus análisis estén listos.
+- **📊 Dashboard Interactivo**: Gestiona tus videos analizados, revisa estados y mantén el control de tu contenido.
+
+## 🛠️ Stack Tecnológico
+
+Este proyecto está construido con las tecnologías más modernas del ecosistema React:
+
+*   **Framework**: [Next.js 16](https://nextjs.org/) (App Router)
+*   **Lenguaje**: [TypeScript](https://www.typescriptlang.org/)
+*   **Frontend**: React 19, TailwindCSS, Lucide Icons
+*   **Backend / BaaS**: [Supabase](https://supabase.com/) (PostgreSQL, Auth, Storage)
+*   **IA**: [Google Generative AI SDK](https://ai.google.dev/) (Gemini)
+*   **Pagos**: [Stripe](https://stripe.com/)
+*   **Emails**: [Resend](https://resend.com/) & React Email
+
+## 💻 Instalación y Configuración Local
+
+Sigue estos pasos para ejecutar el proyecto en tu máquina local:
+
+### 1. Clonar el repositorio
+
+```bash
+git clone <URL_DEL_REPOSITORIO>
+cd distant-coronal
+```
+
+### 2. Instalar dependencias
+
+```bash
+npm install
+# o
+pnpm install
+# o
+yarn install
+```
+
+### 3. Configurar Variables de Entorno
+
+Renombra el archivo `.env.example` (si existe) a `.env.local` o crea uno nuevo. Necesitarás las siguientes claves (consulta `ENV_VARIABLES.md` para más detalles):
+
+```bash
+# App
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# Supabase
+NEXT_PUBLIC_SUPABASE_URL=tu_supabase_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=tu_supabase_anon_key
+
+# Google Gemini AI
+GEMINI_API_KEY=tu_api_key
+
+# Stripe
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=tu_stripe_pk
+STRIPE_SECRET_KEY=tu_stripe_sk
+STRIPE_WEBHOOK_SECRET=tu_stripe_webhook_secret
+
+# Resend (Email)
+RESEND_API_KEY=tu_resend_api_key
+```
+
+### 4. Ejecutar el servidor de desarrollo
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre [http://localhost:3000](http://localhost:3000) en tu navegador para ver la aplicación.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 🌍 Despliegue en Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+La forma más sencilla de desplegar esta aplicación es usando [Vercel](https://vercel.com/):
 
-## Learn More
+1.  Sube tu código a un repositorio de GitHub, GitLab o Bitbucket.
+2.  Importa el proyecto en Vercel.
+3.  **Importante**: Configura las Variables de Entorno en el panel de Vercel (Project Settings > Environment Variables).
+4.  Haz clic en **Deploy**.
 
-To learn more about Next.js, take a look at the following resources:
+Para más detalles sobre la configuración post-despliegue (Webhooks de Stripe, Auth de Supabase en producción), consulta el archivo [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 📂 Estructura del Proyecto
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+/src
+  /app          # Rutas y páginas (Next.js App Router)
+  /components   # Componentes reutilizables (UI, Layouts)
+  /lib          # Utilidades, configuración de clientes (Stripe, Supabase, Gemini)
+  /emails       # Plantillas de correo (React Email)
+  /actions      # Server Actions
+```
 
-## Deploy on Vercel
+## 📄 Licencia
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Este proyecto es propiedad de AlvWare Technology.
