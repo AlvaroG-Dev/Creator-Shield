@@ -18,5 +18,13 @@ export default async function SettingsPage() {
         .eq('id', user.id)
         .single()
 
-    return <SettingsClient user={user} profile={profile} />
+    // Import usage functions
+    const { getUsageStats } = await import('@/app/actions/limits')
+    const { getStorageUsage } = await import('@/app/actions/limits')
+
+    // Fetch usage stats
+    const usageStats = await getUsageStats()
+    const storageUsage = await getStorageUsage()
+
+    return <SettingsClient user={user} profile={profile} usageStats={usageStats} storageUsage={storageUsage} />
 }

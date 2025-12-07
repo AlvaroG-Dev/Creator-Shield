@@ -7,11 +7,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 // Import Server Action
 import { analyzeContent } from '@/app/actions/analyze'
-import { checkScanLimit } from '@/app/actions/limits'
+import { checkScanLimit, checkStorageLimit } from '@/app/actions/limits'
 
 // Components
 import { ToastContainer, useToast } from '@/components/ui/Toast'
 import { UpgradeModal } from '@/components/ui/UpgradeModal'
+import { UsageStatsCard } from '@/components/ui/UsageStatsCard'
 
 type ScanStatus = 'idle' | 'uploading' | 'analyzing' | 'complete'
 
@@ -25,9 +26,14 @@ interface Props {
     userName: string
     userId: string
     recentScans: any[]
+    usageStats: {
+        isPro: boolean
+        daily: { current: number; limit: number }
+        monthly: { current: number; limit: number }
+    } | null
 }
 
-export default function DashboardClient({ userName, userId, recentScans }: Props) {
+export default function DashboardClient({ userName, userId, recentScans, usageStats }: Props) {
     const [status, setStatus] = useState<ScanStatus>('idle')
     const [progress, setProgress] = useState(0)
     const [currentStep, setCurrentStep] = useState('')
@@ -102,10 +108,18 @@ export default function DashboardClient({ userName, userId, recentScans }: Props
             return
         }
 
-        // Check Limits before starting upload
+        // Check Scan Limits before starting upload
         const limitCheck = await checkScanLimit()
         if (!limitCheck.allowed) {
             setUpgradeReason(limitCheck.reason || 'Limit reached')
+            setShowUpgradeModal(true)
+            return
+        }
+
+        // Check Storage Limits
+        const storageCheck = await checkStorageLimit(file.size)
+        if (!storageCheck.allowed) {
+            setUpgradeReason(storageCheck.reason || 'Storage limit exceeded')
             setShowUpgradeModal(true)
             return
         }
@@ -286,13 +300,18 @@ export default function DashboardClient({ userName, userId, recentScans }: Props
 
             <main className={styles.main}>
                 <header className={styles.header}>
-                    <div>
+                    <div style={{ flex: 1 }}>
                         <h1>Welcome back, {userName}</h1>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>
+                        <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', marginBottom: '1rem' }}>
                             {recentScans.filter(s => s.status === 'completed' && s.compliance_score && s.compliance_score < 90).length > 0
                                 ? `You have ${recentScans.filter(s => s.status === 'completed' && s.compliance_score && s.compliance_score < 90).length} pending alerts.`
                                 : 'All your content is compliant!'}
                         </p>
+                        {usageStats && (
+                            <div style={{ maxWidth: '600px' }}>
+                                <UsageStatsCard usageStats={usageStats} compact={true} />
+                            </div>
+                        )}
                     </div>
                     <button className="btn btn-primary" onClick={resetScan}>New Scan</button>
                 </header>

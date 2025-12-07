@@ -135,6 +135,8 @@ export default function Home() {
             <p className={styles.planDesc}>Perfect for hobbyists.</p>
             <ul className={styles.planFeatures}>
               <li>✓ 1 Video Scan per month</li>
+              <li>✓ 100 MB Total Storage</li>
+              <li>✓ 50 MB Max per file</li>
               <li>✓ Basic Copyright Check</li>
               <li>✓ 720p Analysis</li>
             </ul>
@@ -149,6 +151,8 @@ export default function Home() {
             <p className={styles.planDesc}>For serious YouTubers.</p>
             <ul className={styles.planFeatures}>
               <li>✓ Unlimited Scans</li>
+              <li>✓ 500 MB Total Storage</li>
+              <li>✓ 200 MB Max per file</li>
               <li>✓ Advanced Ad Compliance</li>
               <li>✓ 4K Video Analysis</li>
               <li>✓ Priority Support</li>

@@ -41,5 +41,9 @@ export default async function Dashboard() {
 
     const userName = profile?.full_name || user.email?.split('@')[0] || 'User'
 
-    return <DashboardClient userName={userName} userId={user.id} recentScans={recentScans || []} />
+    // Fetch usage stats
+    const { getUsageStats } = await import('@/app/actions/limits')
+    const usageStats = await getUsageStats()
+
+    return <DashboardClient userName={userName} userId={user.id} recentScans={recentScans || []} usageStats={usageStats} />
 }

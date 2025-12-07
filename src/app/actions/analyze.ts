@@ -7,7 +7,8 @@ import os from 'os'
 import { render } from '@react-email/render'
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { GoogleAIFileManager } from '@google/generative-ai/server'
-import { checkScanLimit } from './limits'
+import { checkScanLimit, incrementScanUsage } from './limits'
+import { checkApiQuota, incrementApiQuota, logApiError, getModelForUser } from './api-quota'
 import { Resend } from 'resend'
 import { ScanCompleteEmail } from '@/emails/ScanCompleteEmail'
 
@@ -18,11 +19,22 @@ const resend = new Resend(process.env.RESEND_API_KEY)
 export async function analyzeContent(scanId: string, filePath: string) {
     const supabase = await createClient()
 
-    // 0. Enforce Limits
+    // 0. Enforce User Limits
     const limitCheck = await checkScanLimit()
     if (!limitCheck.allowed) {
         await supabase.from('scans').update({ status: 'failed' }).eq('id', scanId)
         return { success: false, error: limitCheck.reason }
+    }
+
+    // 0.1. Check API Quota
+    const modelName = await getModelForUser()
+    const quotaCheck = await checkApiQuota(modelName)
+    if (!quotaCheck.allowed) {
+        await supabase.from('scans').update({ status: 'failed' }).eq('id', scanId)
+        return {
+            success: false,
+            error: `⚠️ Service temporarily unavailable: ${quotaCheck.reason}\n\nOur AI service has reached its daily processing limit. This is a temporary limitation that will reset in a few hours. We apologize for the inconvenience!`
+        }
     }
 
     try {
@@ -55,10 +67,10 @@ export async function analyzeContent(scanId: string, filePath: string) {
         if (file.state === 'FAILED') throw new Error('Gemini file processing failed')
 
         // 5. Analyze with Gemini
-        console.log('Analyzing with Gemini...')
+        console.log(`Analyzing with Gemini (${modelName})...`)
         // Use JSON mode to force structured output
         const model = genAI.getGenerativeModel({
-            model: 'gemini-2.0-flash-001',
+            model: modelName,
             generationConfig: { responseMimeType: "application/json" }
         })
 
@@ -103,6 +115,10 @@ export async function analyzeContent(scanId: string, filePath: string) {
 
         const responseText = result.response.text()
 
+        // Track API usage
+        const tokensUsed = result.response.usageMetadata?.totalTokenCount || 0
+        await incrementApiQuota(modelName, tokensUsed)
+
         // Robust JSON extraction: Find the first '{' and last '}'
         const jsonMatch = responseText.match(/\{[\s\S]*\}/);
         const jsonStr = jsonMatch ? jsonMatch[0] : responseText;
@@ -119,8 +135,12 @@ export async function analyzeContent(scanId: string, filePath: string) {
         await supabase.from('scans').update({
             status: 'completed',
             compliance_score: analysis.score,
-            duration_seconds: 900 // Mock duration for now, or get from metadata
+            duration_seconds: 900, // Mock duration for now, or get from metadata
+            model_used: modelName
         }).eq('id', scanId)
+
+        // 6.1. Increment usage counters
+        await incrementScanUsage()
 
         if (analysis.issues.length > 0) {
             const validSeverities = ['critical', 'warning', 'info'];
@@ -142,29 +162,47 @@ export async function analyzeContent(scanId: string, filePath: string) {
             }
         }
 
-        // 7. Send Email Notification
+        // 7. Send Email Notification (only if user has enabled email alerts)
         const { data: { user } } = await supabase.auth.getUser()
         if (user && user.email) {
-            const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', user.id).single()
-            const userName = profile?.full_name || 'Creator'
+            // Get profile with email_alerts preference
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('full_name, email_alerts')
+                .eq('id', user.id)
+                .single()
 
-            try {
-                const emailHtml = await render(ScanCompleteEmail({
-                    userName,
-                    videoName: `Scan ${scanId}`,
-                    scanId,
-                    score: analysis.score
-                }))
+            // Only send email if user has email alerts enabled
+            if (profile?.email_alerts !== false) {
+                const userName = profile?.full_name || 'Creator'
 
-                // We don't await this to keep response fast, or we can catch error
-                resend.emails.send({
-                    from: 'CreatorShield <onboarding@resend.dev>', // Test domain for Resend
-                    to: user.email,
-                    subject: `Analysis Complete: Scan ${scanId}`,
-                    html: emailHtml,
-                }).catch(e => console.error('Failed to send email:', e))
-            } catch (renderError) {
-                console.error('Failed to render email:', renderError)
+                // Get scan details to get the actual filename
+                const { data: scanData } = await supabase
+                    .from('scans')
+                    .select('file_name')
+                    .eq('id', scanId)
+                    .single()
+
+                const videoName = scanData?.file_name || 'Your video'
+
+                try {
+                    const emailHtml = await render(ScanCompleteEmail({
+                        userName,
+                        videoName,
+                        scanId,
+                        score: analysis.score
+                    }))
+
+                    // We don't await this to keep response fast
+                    resend.emails.send({
+                        from: 'CreatorShield <onboarding@resend.dev>', // Test domain for Resend
+                        to: user.email,
+                        subject: `Analysis Complete: ${videoName}`,
+                        html: emailHtml,
+                    }).catch(e => console.error('Failed to send email:', e))
+                } catch (renderError) {
+                    console.error('Failed to render email:', renderError)
+                }
             }
         }
 
@@ -176,6 +214,12 @@ export async function analyzeContent(scanId: string, filePath: string) {
 
     } catch (error: any) {
         console.error('Analysis failed:', error)
+
+        // Log API errors for quota tracking
+        if (error.message?.includes('quota') || error.message?.includes('rate limit') || error.status === 429) {
+            await logApiError(modelName, error.message)
+        }
+
         await supabase.from('scans').update({ status: 'failed' }).eq('id', scanId)
         return { success: false, error: error.message }
     }

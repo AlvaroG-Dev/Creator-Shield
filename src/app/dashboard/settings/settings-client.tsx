@@ -6,13 +6,28 @@ import styles from './settings.module.css'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createCheckoutSession } from '@/app/actions/stripe'
+import { StorageDisplay } from '@/components/ui/StorageDisplay'
+import { UsageStatsCard } from '@/components/ui/UsageStatsCard'
 
 interface Props {
     user: any
     profile: any
+    usageStats: {
+        isPro: boolean
+        daily: { current: number; limit: number }
+        monthly: { current: number; limit: number }
+    } | null
+    storageUsage: {
+        currentStorage: number
+        maxStorage: number
+        percentage: number
+        currentFormatted: string
+        maxFormatted: string
+        isPro: boolean
+    } | null
 }
 
-export default function SettingsClient({ user, profile }: Props) {
+export default function SettingsClient({ user, profile, usageStats, storageUsage }: Props) {
     const [fullName, setFullName] = useState(profile?.full_name || '')
     const [emailAlerts, setEmailAlerts] = useState(profile?.email_alerts ?? true)
     const [weeklyDigest, setWeeklyDigest] = useState(profile?.weekly_digest ?? false)
@@ -196,6 +211,16 @@ export default function SettingsClient({ user, profile }: Props) {
                             )}
                         </div>
                     </div>
+
+
+                    {/* Usage Limits Section */}
+                    {usageStats && (
+                        <div style={{ marginTop: '1.5rem' }}>
+                            <UsageStatsCard usageStats={usageStats} />
+                        </div>
+                    )}
+
+                    <StorageDisplay />
                 </div>
 
                 <div className={styles.section}>
