@@ -3,9 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
     let response = NextResponse.next({
-        request: {
-            headers: request.headers,
-        },
+        request: { headers: request.headers },
     })
 
     const supabase = createServerClient(
@@ -16,14 +14,12 @@ export async function proxy(request: NextRequest) {
                 getAll() {
                     return request.cookies.getAll()
                 },
-                setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value, options }) =>
+                setAll(cookies) {
+                    cookies.forEach(({ name, value, options }) => {
                         request.cookies.set(name, value)
-                    )
-                    response = NextResponse.next({
-                        request,
                     })
-                    cookiesToSet.forEach(({ name, value, options }) =>
+                    response = NextResponse.next({ request })
+                    cookies.forEach(({ name, value, options }) =>
                         response.cookies.set(name, value, options)
                     )
                 },
@@ -31,17 +27,21 @@ export async function proxy(request: NextRequest) {
         }
     )
 
-    const {
-        data: { user },
-    } = await supabase.auth.getUser()
+    // 🔥 refresca la sesión correctamente
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
 
-    // Protect dashboard routes
+    // proteger dashboard
     if (request.nextUrl.pathname.startsWith('/dashboard') && !user) {
         return NextResponse.redirect(new URL('/auth/login', request.url))
     }
 
-    // Redirect authenticated users away from auth pages
-    if (request.nextUrl.pathname.startsWith('/auth') && user) {
+    // evitar que users logueados entren a auth/*
+    if (
+        request.nextUrl.pathname.startsWith('/auth') &&
+        request.nextUrl.pathname !== '/auth/callback' &&
+        user
+    ) {
         return NextResponse.redirect(new URL('/dashboard', request.url))
     }
 
@@ -49,5 +49,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/dashboard/:path*', '/auth/:path*'],
+    matcher: ['/dashboard/:path*'], // 🔥 no interceptar /auth/*
 }
