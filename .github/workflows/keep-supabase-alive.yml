@@ -1,0 +1,13 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    - cron: '0 0 */3 * *'  # Ejecuta cada 3 días a medianoche UTC (ajuste si lo desea, ej. cada 2 días)
+  workflow_dispatch:  # Permite ejecución manual
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping keep-alive endpoint
+        run: curl -f -X GET "https://creatorshield.vercel.app/api/keep-alive" || exit 1
